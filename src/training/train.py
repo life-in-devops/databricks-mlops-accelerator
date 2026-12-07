@@ -2,6 +2,10 @@ import mlflow
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
 
+EXPERIMENT_PATH = "/Users/mlopsforge@gmail.com/databricks-mlops-accelerator"
+
+mlflow.set_experiment(EXPERIMENT_PATH)
+
 print("Loading dataset...")
 
 X, y = load_iris(return_X_y=True)
