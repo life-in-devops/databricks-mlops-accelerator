@@ -6,10 +6,13 @@ resources:
       tasks:
         - task_key: train
 
-          notebook_task:
-            notebook_path: ../../notebooks/train.py
+          spark_python_task:
+            python_file: ../../src/training/train.py
 
-          new_cluster:
-            spark_version: 15.4.x-scala2.12
-            node_type_id: Standard_DS3_v2
-            num_workers: 1
+          environment_key: default
+
+      environments:
+        - environment_key: default
+
+          spec:
+            client: "2"
