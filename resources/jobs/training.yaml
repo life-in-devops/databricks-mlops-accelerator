@@ -7,7 +7,7 @@ resources:
         - task_key: train
 
           spark_python_task:
-            python_file: src/training/train.py
+            python_file: ../../src/training/train.py
 
           environment_key: default
 
