@@ -3,6 +3,7 @@ from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
 
 EXPERIMENT_PATH = "/Users/mlopsforge@gmail.com/databricks-mlops-accelerator"
+MODEL_NAME = "adb_mlops_dev.mlops.iris_classifier"
 
 mlflow.set_experiment(EXPERIMENT_PATH)
 
@@ -27,7 +28,8 @@ with mlflow.start_run():
 
     mlflow.sklearn.log_model(
         sk_model=model,
-        artifact_path="model"
+        artifact_path="model",
+        registered_model_name=MODEL_NAME
     )
 
     print(f"Accuracy: {accuracy}")
