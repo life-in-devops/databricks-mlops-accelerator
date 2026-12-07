@@ -16,3 +16,8 @@ resources:
 
           spec:
             client: "2"
+
+            dependencies:
+              - mlflow
+              - scikit-learn
+              - pandas
