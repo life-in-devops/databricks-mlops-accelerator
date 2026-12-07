@@ -1,6 +1,10 @@
 import mlflow
+import pandas as pd
+
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
+
+from mlflow.models.signature import infer_signature
 
 EXPERIMENT_PATH = "/Users/mlopsforge@gmail.com/databricks-mlops-accelerator"
 MODEL_NAME = "adb_mlops_dev.mlops.iris_classifier"
