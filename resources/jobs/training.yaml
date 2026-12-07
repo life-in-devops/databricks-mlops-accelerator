@@ -1,0 +1,15 @@
+resources:
+  jobs:
+    training_job:
+      name: training-job-dev
+
+      tasks:
+        - task_key: train
+
+          spark_python_task:
+            python_file: src/training/train.py
+
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            node_type_id: Standard_DS3_v2
+            num_workers: 1
