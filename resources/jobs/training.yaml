@@ -6,8 +6,8 @@ resources:
       tasks:
         - task_key: train
 
-          spark_python_task:
-            python_file: src/training/train.py
+          notebook_task:
+            notebook_path: ./notebooks/train.py
 
           new_cluster:
             spark_version: 15.4.x-scala2.12
