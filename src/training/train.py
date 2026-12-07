@@ -26,7 +26,7 @@ with mlflow.start_run():
     mlflow.log_metric("accuracy", accuracy)
 
     mlflow.sklearn.log_model(
-        model=model,
+        sk_model=model,
         artifact_path="model"
     )
 
