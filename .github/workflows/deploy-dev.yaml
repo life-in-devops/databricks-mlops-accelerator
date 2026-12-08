@@ -28,3 +28,7 @@ jobs:
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
         run: |
           databricks bundle run training_job --target dev
+
+      - name: Run Validation Job
+        run: |
+          databricks bundle run validation_job --target dev

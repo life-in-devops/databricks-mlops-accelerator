@@ -1,0 +1,18 @@
+resources:
+  jobs:
+    validation_job:
+      name: validation-job-dev
+
+      tasks:
+        - task_key: validate
+
+          spark_python_task:
+            python_file: ../../src/training/validate.py
+
+          environment_key: default
+
+      environments:
+        - environment_key: default
+
+          spec:
+            client: "2"
