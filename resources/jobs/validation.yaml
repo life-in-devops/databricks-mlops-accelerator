@@ -16,3 +16,7 @@ resources:
 
           spec:
             client: "2"
+
+            dependencies:
+              - mlflow==3.18.0
+              - scikit-learn==1.3.0

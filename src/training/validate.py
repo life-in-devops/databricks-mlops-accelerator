@@ -6,6 +6,8 @@ from sklearn.metrics import accuracy_score
 
 MODEL_NAME = "adb_mlops_dev.mlops.iris_classifier"
 
+mlflow.set_registry_uri("databricks-uc")
+
 print(f"Validating model: {MODEL_NAME}")
 
 client = MlflowClient()
@@ -26,7 +28,11 @@ latest_version = max(
 )
 
 print(f"Latest Version: {latest_version.version}")
-print(f"Current Alias: {latest_version.aliases}")
+latest_version_details = client.get_model_version(
+    MODEL_NAME,
+    latest_version.version
+)
+print(f"Current Alias: {latest_version_details.aliases}")
 
 # Use UC model URI
 model_uri = (
