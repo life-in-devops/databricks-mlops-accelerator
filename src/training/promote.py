@@ -8,45 +8,56 @@ mlflow.set_registry_uri("databricks-uc")
 
 client = MlflowClient()
 
-print(f"Evaluating model promotion for: {MODEL_NAME}")
+print("=" * 60)
+print(f"Model: {MODEL_NAME}")
+print("=" * 60)
 
-# Get all model versions
-model_versions = client.search_model_versions(
+#
+# Fetch all model versions
+#
+versions = client.search_model_versions(
     f"name='{MODEL_NAME}'"
 )
 
-if not model_versions:
-    raise Exception("No model versions found")
+if not versions:
+    raise Exception(
+        f"No versions found for {MODEL_NAME}"
+    )
 
-# Latest version = Challenger
+#
+# Latest model becomes Challenger
+#
 challenger = max(
-    model_versions,
-    key=lambda mv: int(mv.version)
+    versions,
+    key=lambda v: int(v.version)
 )
 
 challenger_version = challenger.version
 
-print(f"Challenger Version: {challenger_version}")
-
-# Get challenger run metrics
 challenger_run = client.get_run(
     challenger.run_id
 )
 
-challenger_accuracy = challenger_run.data.metrics.get(
-    "accuracy",
-    0.0
+challenger_accuracy = (
+    challenger_run.data.metrics.get(
+        "accuracy",
+        0.0
+    )
+)
+
+print(
+    f"Challenger Version : {challenger_version}"
 )
 
 print(
     f"Challenger Accuracy: {challenger_accuracy}"
 )
 
-# Look for existing Champion alias
-champion_version = None
-champion_accuracy = None
-
+#
+# Get current Champion
+#
 try:
+
     champion = client.get_model_version_by_alias(
         MODEL_NAME,
         "Champion"
@@ -66,34 +77,23 @@ try:
     )
 
     print(
-        f"Champion Version: {champion_version}"
+        f"Champion Version  : {champion_version}"
     )
 
     print(
-        f"Champion Accuracy: {champion_accuracy}"
+        f"Champion Accuracy : {champion_accuracy}"
     )
 
 except Exception:
 
-    print(
-        "No Champion model exists."
-    )
+    champion = None
+    champion_version = None
+    champion_accuracy = None
 
-# First model becomes Champion
-if champion_version is None:
-
-    client.set_registered_model_alias(
-        MODEL_NAME,
-        "Champion",
-        challenger_version
-    )
-
-    print(
-        f"Version {challenger_version} promoted as initial Champion"
-    )
-
-# Challenger beats Champion
-elif challenger_accuracy > champion_accuracy:
+#
+# First registration
+#
+if champion is None:
 
     client.set_registered_model_alias(
         MODEL_NAME,
@@ -102,16 +102,67 @@ elif challenger_accuracy > champion_accuracy:
     )
 
     print(
-        f"Promoted Version {challenger_version}"
+        f"Initialized Champion -> Version {challenger_version}"
     )
 
-# Champion stays
+    exit(0)
+
+#
+# Ignore if same version
+#
+if str(challenger_version) == str(champion_version):
+
+    print(
+        "Latest version is already Champion"
+    )
+
+    exit(0)
+
+#
+# Assign Challenger alias
+#
+client.set_registered_model_alias(
+    MODEL_NAME,
+    "Challenger",
+    challenger_version
+)
+
+print(
+    f"Assigned Challenger -> Version {challenger_version}"
+)
+
+#
+# Compare metrics
+#
+print()
+print("Comparing models...")
+print()
+
+if challenger_accuracy > champion_accuracy:
+
+    print(
+        "Challenger wins."
+    )
+
+    client.set_registered_model_alias(
+        MODEL_NAME,
+        "Champion",
+        challenger_version
+    )
+
+    print(
+        f"Champion moved to Version {challenger_version}"
+    )
+
 else:
 
     print(
-        f"Keeping Champion Version {champion_version}"
+        "Champion remains unchanged."
     )
 
     print(
-        f"{champion_accuracy} >= {challenger_accuracy}"
+        f"Champion Version {champion_version}"
     )
+
+print()
+print("Promotion completed.")
