@@ -18,6 +18,10 @@ jobs:
       - name: Install Databricks CLI
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+      
+      - name: Validate Bundle
+        run: |
+          databricks bundle validate --target dev
 
       - name: Deploy Bundle
         run: |
