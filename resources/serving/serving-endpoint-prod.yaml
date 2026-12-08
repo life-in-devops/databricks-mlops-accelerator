@@ -1,0 +1,18 @@
+resources:
+  model_serving_endpoints:
+
+    iris-serving-endpoint-prod:
+
+      name: iris-serving-endpoint-prod
+
+      config:
+
+        served_entities:
+
+          - entity_name: adb_mlops_prod.mlops.iris_classifier
+
+            entity_version: "1"
+
+            workload_size: Small
+
+            scale_to_zero_enabled: true
