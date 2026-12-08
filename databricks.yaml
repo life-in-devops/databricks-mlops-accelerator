@@ -18,4 +18,4 @@ targets:
     mode: production
 
     workspace:
-      host: https://adb-7405607981141929.9.azuredatabricks.net
+      host: https://adb-7405615328026656.16.azuredatabricks.net

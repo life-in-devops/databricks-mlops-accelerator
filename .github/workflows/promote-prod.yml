@@ -1,0 +1,34 @@
+name: Promote Champion To Production
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+
+  promote:
+
+    environment: prod
+
+    runs-on: ubuntu-latest
+
+    env:
+      DATABRICKS_HOST: ${{ secrets.PROD_DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.PROD_DATABRICKS_TOKEN }}
+
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Deploy Bundle
+        run: |
+          databricks bundle deploy --target prod
+
+      - name: Register Production Model
+        run: |
+          databricks bundle run production_promotion_job --target prod
