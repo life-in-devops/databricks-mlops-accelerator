@@ -27,7 +27,7 @@ jobs:
         run: |
           databricks bundle deploy --target dev
 
-      - name: Run Job
+      - name: Run Training_Job
         run: |
           databricks bundle run training_job --target dev
 
