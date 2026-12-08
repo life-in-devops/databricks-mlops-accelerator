@@ -29,11 +29,39 @@ with mlflow.start_run():
     accuracy = model.score(X, y)
 
     mlflow.log_metric("accuracy", accuracy)
+    mlflow.log_param("n_estimators", 100)
+    mlflow.log_param("random_state", 42)
 
-    mlflow.sklearn.log_model(
+    # Generate model signature
+    predictions = model.predict(X)
+
+    input_example = pd.DataFrame(
+        X[:5],
+        columns=[
+            "sepal_length",
+            "sepal_width",
+            "petal_length",
+            "petal_width"
+        ]
+    )
+
+    signature = infer_signature(
+        X,
+        predictions
+    )
+
+    print(f"Registering model: {MODEL_NAME}")
+
+    model_info = mlflow.sklearn.log_model(
         sk_model=model,
         artifact_path="model",
-        registered_model_name=MODEL_NAME
+        signature=signature,
+        input_example=input_example
+    )
+
+    mlflow.register_model(
+        model_info.model_uri,
+        MODEL_NAME
     )
 
     print(f"Accuracy: {accuracy}")
