@@ -30,3 +30,7 @@ jobs:
       - name: Run Validation Job
         run: |
           databricks bundle run validation_job --target dev
+
+      - name: Run Promotion Job
+        run: |
+          databricks bundle run promotion_job --target dev
