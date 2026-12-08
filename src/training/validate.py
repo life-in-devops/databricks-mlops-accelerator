@@ -6,30 +6,47 @@ from sklearn.metrics import accuracy_score
 
 MODEL_NAME = "adb_mlops_dev.mlops.iris_classifier"
 
-client = MlflowClient()
-
 print(f"Validating model: {MODEL_NAME}")
 
+client = MlflowClient()
+
+# Get all model versions from Unity Catalog
 model_versions = client.search_model_versions(
     f"name='{MODEL_NAME}'"
 )
+
+if not model_versions:
+    raise Exception(
+        f"No model versions found for {MODEL_NAME}"
+    )
 
 latest_version = max(
     model_versions,
     key=lambda mv: int(mv.version)
 )
 
-print(f"Model Version: {latest_version.version}")
+print(f"Latest Version: {latest_version.version}")
+print(f"Current Alias: {latest_version.aliases}")
 
+# Use UC model URI
 model_uri = (
     f"models:/{MODEL_NAME}/{latest_version.version}"
 )
 
-model = mlflow.pyfunc.load_model(model_uri)
+print(f"Loading model from: {model_uri}")
 
+# Load model
+loaded_model = mlflow.pyfunc.load_model(
+    model_uri
+)
+
+print("Model loaded successfully")
+
+# Validation Dataset
 X, y = load_iris(return_X_y=True)
 
-predictions = model.predict(X)
+# Score
+predictions = loaded_model.predict(X)
 
 accuracy = accuracy_score(
     y,
