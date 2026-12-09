@@ -21,13 +21,16 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Prepare Bundle Config
+        run: |
+          cp databricks-prod.yaml databricks.yaml
+
       - name: Install Databricks CLI
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
 
       - name: Deploy Bundle
         run: |
-          cp databricks-prod.yaml databricks.yaml
           databricks bundle deploy --target prod
 
       - name: Register Production Model
