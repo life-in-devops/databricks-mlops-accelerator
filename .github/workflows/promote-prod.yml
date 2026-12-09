@@ -5,43 +5,62 @@ on:
     branches:
       - main
 
+concurrency:
+  group: production-model-promotion
+  cancel-in-progress: false
+
 jobs:
   promote:
-
     environment: prod
-
     runs-on: ubuntu-latest
     env:
       DATABRICKS_HOST: ${{ secrets.PROD_DATABRICKS_HOST }}
       DATABRICKS_TOKEN: ${{ secrets.PROD_DATABRICKS_TOKEN }}
 
     steps:
-
       - uses: actions/checkout@v4
 
-      - name: Install Databricks CLI
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Databricks CLI and SDK
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+          pip install databricks-sdk
 
-      - name: Prepare Bundle Config
-        shell: bash
-        working-directory: ${{ github.workspace }}
+      - name: Prepare isolated bundle directories
         run: |
-          cp databricks-prod.yaml databricks.yml
+          for bundle in promotion serving; do
+            mkdir -p "$RUNNER_TEMP/$bundle"
+            git archive HEAD | tar -x -C "$RUNNER_TEMP/$bundle"
+          done
+          cp "$RUNNER_TEMP/promotion/databricks-prod.yaml" "$RUNNER_TEMP/promotion/databricks.yml"
+          cp "$RUNNER_TEMP/serving/databricks-prod-serving.yaml" "$RUNNER_TEMP/serving/databricks.yml"
 
-          echo "Current Working Directory:"
-          pwd
+      - name: Check existing serving ownership
+        run: python scripts/prod_deployment.py guard
 
-          echo "Avilable Files:"
-          ls -la
-
-          echo "Verifying bundle configuration:"
-          test -f databricks.yml
-
-      - name: Deploy Bundle
+      - name: Validate and deploy prerequisite resources
+        working-directory: ${{ runner.temp }}/promotion
         run: |
+          databricks bundle validate --target prod
+          python scripts/prod_deployment.py plan
           databricks bundle deploy --target prod
 
-      - name: Register Production Model
+      - name: Register Production Model and capture ready version
+        id: registration
+        working-directory: ${{ runner.temp }}/promotion
+        run: python scripts/prod_deployment.py register
+
+      - name: Deploy and verify serving endpoint
+        working-directory: ${{ runner.temp }}/serving
+        env:
+          PROMOTION_JOB_ID: ${{ steps.registration.outputs.job_id }}
+          BUNDLE_VAR_model_name: ${{ steps.registration.outputs.model_name }}
+          BUNDLE_VAR_model_version: ${{ steps.registration.outputs.model_version }}
         run: |
-          databricks bundle run production_promotion_job --target prod
+          databricks bundle validate --target prod
+          python scripts/prod_deployment.py plan
+          databricks bundle deploy --target prod
+          python scripts/prod_deployment.py verify
