@@ -40,8 +40,30 @@ def guard(client):
         endpoint = client.serving_endpoints.get(ENDPOINT)
     except NotFound:
         endpoint = None
-    if endpoint and not any(item.get("name") == ENDPOINT for item in new):
-        raise RuntimeError("Existing endpoint is not owned by the serving bundle. Stop and inspect ownership.")
+    if endpoint:
+        entities = endpoint.as_dict().get("config", {}).get("served_entities", [])
+        if not entities:
+            raise RuntimeError("Existing endpoint has no served entities; inspect ownership manually")
+        env = dict(os.environ, BUNDLE_VAR_model_name=entities[0]["entity_name"],
+                   BUNDLE_VAR_model_version=str(entities[0]["entity_version"]))
+        summary = json.loads(subprocess.check_output(
+            ["databricks", "bundle", "summary", "--target", "prod", "--output", "json"],
+            cwd=os.path.join(os.environ["RUNNER_TEMP"], "serving"), env=env, text=True,
+        ))
+        resource = summary.get("resources", {}).get("model_serving_endpoints", {}).get(ENDPOINT, {})
+        if str(resource.get("id")) not in {str(endpoint.id), ENDPOINT} or not resource.get("id"):
+            raise RuntimeError("Existing endpoint ownership cannot be verified; stop before deployment")
+
+
+def plan(client):
+    # Fail closed if the CLI cannot produce a plan or reports destructive changes.
+    result = subprocess.run(
+        ["databricks", "bundle", "plan", "--target", "prod"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True,
+    )
+    print(result.stdout, flush=True)
+    if re.search(r"(?im)^\s*[-~]?\s*(?:delete|destroy|remove|replace)(?:d|s|ment)?\b|\b[1-9][0-9]*\s+(?:to\s+)?(?:delete|destroy|remove|replace)(?:d|s)?\b|-/\+|\+/-|\bwill be (?:destroyed|deleted|replaced)\b", result.stdout):
+        raise RuntimeError("Destructive bundle plan; deployment blocked")
 
 
 def register(client):
@@ -86,7 +108,7 @@ def register(client):
     if not re.fullmatch(r"[\w-]+\.[\w-]+\.[\w-]+", name) or not re.fullmatch(r"[1-9][0-9]*", version):
         raise RuntimeError("Invalid registered model identity")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-        stream.write(f"model_name={name}\nmodel_version={version}\n")
+        stream.write(f"model_name={name}\nmodel_version={version}\njob_id={job_id}\n")
 
 
 def verify(client):
@@ -102,6 +124,11 @@ def verify(client):
                 and any(entity.get("entity_name") == os.environ["BUNDLE_VAR_model_name"]
                         and str(entity.get("entity_version")) == os.environ["BUNDLE_VAR_model_version"]
                         for entity in entities)):
+            job_id = int(os.environ["PROMOTION_JOB_ID"])
+            job = client.jobs.get(job_id=job_id)
+            if job.job_id != job_id:
+                raise RuntimeError("Promotion job identity changed during serving deployment")
+            print(f"Promotion job {job_id} still exists", flush=True)
             print("Serving endpoint is ready with the registered model version")
             return
         if time.monotonic() >= deadline:
@@ -110,4 +137,4 @@ def verify(client):
 
 
 if __name__ == "__main__":
-    {"guard": guard, "register": register, "verify": verify}[sys.argv[1]](WorkspaceClient())
+    {"guard": guard, "plan": plan, "register": register, "verify": verify}[sys.argv[1]](WorkspaceClient())
