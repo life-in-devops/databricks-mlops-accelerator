@@ -2,7 +2,7 @@ resources:
   jobs:
     production_promotion_job:
 
-      name: production-promotion-job
+      name: production-promotion-job-prod
 
       tasks:
         - task_key: promote_prod
