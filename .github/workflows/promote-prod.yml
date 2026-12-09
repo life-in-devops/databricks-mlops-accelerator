@@ -38,6 +38,28 @@ jobs:
           echo "Verifying bundle configuration:"
           test -f databricks.yml
 
+      - name: Verify Databricks wokspace permissions
+        shell: bash
+        run: |
+          echo "Checking authenticated identity"
+          databricks current_user me
+
+          echo "Checking user directory"
+          databricks workspace get-status /Users/mlopsforge@gmail.com
+
+          echo "Testing Directory Creation"
+          TEST_PATH="/Users/mlopsforge@gmail.com/bundle-access-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          databricks workspace mkdir "$TEST_PATH"
+          
+          echo "Testing file write access"
+          echo "Permission test" > permission-test.txt
+
+          databricks workspace import "$TEST_PATH/permission-test.txt" --file permission-test.txt --format RAW
+          
+          echo "Verifying uploaded file"
+          databricks workspace get-status "TEST_PATH/permission-test.txt"
+
       - name: Deploy Bundle
         run: |
           databricks bundle deploy --target prod
