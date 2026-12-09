@@ -50,7 +50,7 @@ jobs:
           echo "Testing Directory Creation"
           TEST_PATH="/Users/mlopsforge@gmail.com/bundle-access-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
-          databricks workspace mkdir "$TEST_PATH"
+          databricks workspace mkdirs "$TEST_PATH"
           
           echo "Testing file write access"
           echo "Permission test" > permission-test.txt
