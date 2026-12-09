@@ -12,4 +12,4 @@ targets:
 
     workspace:
       host: https://adb-7405615328026656.16.azuredatabricks.net
-      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
