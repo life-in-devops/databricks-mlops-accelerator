@@ -13,10 +13,11 @@ client = MlflowClient()
 champion = client.get_model_version_by_alias(DEV_MODEL, "Champion")
 print(f"Champion Version: {champion.version}")
 
-registered = mlflow.register_model(
-    model_uri=champion.source,
-    name=PROD_MODEL,
-    await_registration_for=0,
+source_model_uri = f"models:/{DEV_MODEL}/{champion.version}"
+print(f"Copying registered model: {source_model_uri}", flush=True)
+registered = client.copy_model_version(
+    src_model_uri=source_model_uri,
+    dst_name=PROD_MODEL,
 )
 version = str(registered.version)
 deadline = time.monotonic() + 600
