@@ -42,7 +42,7 @@ jobs:
         shell: bash
         run: |
           echo "Checking authenticated identity"
-          databricks current_user me
+          databricks current-user me
 
           echo "Checking user directory"
           databricks workspace get-status /Users/mlopsforge@gmail.com
