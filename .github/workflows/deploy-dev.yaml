@@ -15,13 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Prepare Bundle Config
-        run: |
-          cp databricks-dev.yaml databricks.yml
-
       - name: Install Databricks CLI
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Prepare Bundle Config
+        run: |
+          cp databricks-dev.yaml databricks.yml
       
       - name: Validate Bundle
         run: |
