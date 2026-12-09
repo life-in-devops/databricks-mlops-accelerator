@@ -1,0 +1,21 @@
+resources:
+  jobs:
+    promotion_job:
+      name: promotion-job-dev
+
+      tasks:
+        - task_key: promote
+
+          spark_python_task:
+            python_file: ../../src/training/promote.py
+
+          environment_key: default
+
+      environments:
+        - environment_key: default
+
+          spec:
+            client: "2"
+
+            dependencies:
+              - mlflow==3.18.0

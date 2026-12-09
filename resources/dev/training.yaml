@@ -1,0 +1,23 @@
+resources:
+  jobs:
+    training_job:
+      name: training-job-dev
+
+      tasks:
+        - task_key: train
+
+          spark_python_task:
+            python_file: ../../src/training/train.py
+
+          environment_key: default
+
+      environments:
+        - environment_key: default
+
+          spec:
+            client: "2"
+
+            dependencies:
+              - mlflow
+              - scikit-learn
+              - pandas

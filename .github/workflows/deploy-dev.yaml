@@ -1,0 +1,55 @@
+name: Deploy to Dev Workspace
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Prepare Bundle Config
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          cp databricks-dev.yaml databricks.yml
+
+          echo "Current Working Directory:"
+          pwd
+
+          echo "Avilable Files:"
+          ls -la
+
+          echo "Verifying bundle configuration:"
+          test -f databricks.yml
+      
+      - name: Validate Bundle
+        run: |
+          databricks bundle validate --target dev
+
+      - name: Deploy Bundle
+        run: |
+          databricks bundle deploy --target dev
+
+      - name: Run Training_Job
+        run: |
+          databricks bundle run training_job --target dev
+
+      - name: Run Validation Job
+        run: |
+          databricks bundle run validation_job --target dev
+
+      - name: Run Promotion Job
+        run: |
+          databricks bundle run promotion_job --target dev

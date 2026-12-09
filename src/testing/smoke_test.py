@@ -1,0 +1,1 @@
+POST /serving-endpoints/iris-serving-endpoint-dev/invocations
