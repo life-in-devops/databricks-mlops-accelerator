@@ -27,6 +27,7 @@ jobs:
 
       - name: Deploy Bundle
         run: |
+          cp databricks-prod.yaml databricks.yaml
           databricks bundle deploy --target prod
 
       - name: Register Production Model

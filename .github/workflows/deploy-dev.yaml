@@ -25,6 +25,7 @@ jobs:
 
       - name: Deploy Bundle
         run: |
+          cp databricks-dev.yaml databricks.yaml
           databricks bundle deploy --target dev
 
       - name: Run Training_Job
