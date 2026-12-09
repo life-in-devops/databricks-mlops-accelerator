@@ -1,21 +1,24 @@
 bundle:
   name: databricks-mlops-accelerator
 
-include:
-  - resources/jobs/*.yml
-  - resources/jobs/*.yaml
-  - resources/serving/dev/*.yml
-  - resources/serving/dev/*.yaml
-
 targets:
+
   dev:
     default: true
 
     workspace:
       host: https://adb-7405607981141929.9.azuredatabricks.net
 
+    include:
+      - resources/dev/*.yaml
+      - resources/dev/*.yml
+
   prod:
     mode: production
 
     workspace:
       host: https://adb-7405615328026656.16.azuredatabricks.net
+
+    include:
+      - resources/prod/*.yaml
+      - resources/prod/*.yml
