@@ -50,7 +50,32 @@ def register(client):
         text=True,
     ))
     job_id = int(summary["resources"]["jobs"]["production_promotion_job"]["id"])
-    run = client.jobs.run_now(job_id=job_id).result(timeout=timedelta(minutes=30))
+    waiter = client.jobs.run_now(job_id=job_id)
+    run_id = waiter.run_id
+    print(f"Databricks run ID: {run_id}", flush=True)
+    print(f"Run URL: {client.config.host.rstrip('/')}/jobs/{job_id}/runs/{run_id}", flush=True)
+    try:
+        run = waiter.result(timeout=timedelta(minutes=30))
+        if not run.state or getattr(run.state.result_state, "value", None) != "SUCCESS":
+            raise RuntimeError(f"Promotion run did not succeed: {run.state}")
+    except Exception:
+        try:
+            failed_run = client.jobs.get_run(run_id=run_id)
+            for failed_task in failed_run.tasks or []:
+                if failed_task.task_key != "promote_prod":
+                    continue
+                print(f"Task run ID: {failed_task.run_id}; state: {failed_task.state}", flush=True)
+                try:
+                    details = client.jobs.get_run_output(run_id=failed_task.run_id)
+                    for field in ("error", "error_trace", "logs"):
+                        value = getattr(details, field, None)
+                        if value:
+                            print(f"{field}: {value}", flush=True)
+                except Exception as diagnostic_error:
+                    print(f"Could not retrieve task output: {diagnostic_error}", flush=True)
+        except Exception as diagnostic_error:
+            print(f"Could not retrieve run details: {diagnostic_error}", flush=True)
+        raise
     task = next(task for task in run.tasks if task.task_key == "promote_prod")
     output = client.jobs.get_run_output(task.run_id)
     matches = re.findall(r"^PROD_MODEL_RESULT=(.+)$", output.logs or "", re.MULTILINE)
