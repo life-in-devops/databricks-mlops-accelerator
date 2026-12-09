@@ -6,13 +6,11 @@ on:
       - main
 
 jobs:
-
   promote:
 
     environment: prod
 
     runs-on: ubuntu-latest
-
     env:
       DATABRICKS_HOST: ${{ secrets.PROD_DATABRICKS_HOST }}
       DATABRICKS_TOKEN: ${{ secrets.PROD_DATABRICKS_TOKEN }}
@@ -21,13 +19,24 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Prepare Bundle Config
-        run: |
-          cp databricks-prod.yaml databricks.yaml
-
       - name: Install Databricks CLI
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Prepare Bundle Config
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          cp databricks-prod.yaml databricks.yml
+
+          echo "Current Working Directory:"
+          pwd
+
+          echo "Avilable Files:"
+          ls -la
+
+          echo "Verifying bundle configuration:"
+          test -f databricks.yml
 
       - name: Deploy Bundle
         run: |
