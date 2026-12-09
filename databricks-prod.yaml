@@ -2,8 +2,7 @@ bundle:
   name: databricks-mlops-accelerator
 
 include:
-  - resources/prod/*.yaml
-  - resources/prod/*.yml
+  - resources/prod/promote-prod.yaml
 
 targets:
   prod:
