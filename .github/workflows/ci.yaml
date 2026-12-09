@@ -30,6 +30,21 @@ jobs:
         run: |
           databricks version
 
+      - name: Prepare Bundle Config
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          cp databricks-dev.yaml databricks.yml
+
+          echo "Current Working Directory:"
+          pwd
+
+          echo "Avilable Files:"
+          ls -la
+
+          echo "Verifying bundle configuration:"
+          test -f databricks.yml
+
       - name: Validate Bundle
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
