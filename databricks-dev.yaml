@@ -5,6 +5,10 @@ include:
   - resources/dev/*.yaml
   - resources/dev/*.yml
 
+variables:
+  model_version:
+    description: Currently deployed Dev model version
+
 targets:
   dev:
     default: true

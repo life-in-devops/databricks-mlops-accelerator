@@ -5,6 +5,10 @@ on:
     branches:
       - develop
 
+concurrency:
+  group: dev-bundle-deployment
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -34,6 +38,11 @@ jobs:
           echo "Verifying bundle configuration:"
           test -f databricks.yml
       
+      - name: Resolve current Dev serving version
+        run: |
+          databricks serving-endpoints get iris-serving-endpoint-dev --output json > /tmp/dev-endpoint.json
+          python -c 'import json; e=json.load(open("/tmp/dev-endpoint.json")); s=e["config"]["served_entities"]; assert len(s)==1 and s[0]["entity_name"]=="adb_mlops_dev.mlops.iris_classifier"; v=str(s[0]["entity_version"]); assert v.isdigit(); print("BUNDLE_VAR_model_version="+v)' >> "$GITHUB_ENV"
+
       - name: Validate Bundle
         run: |
           databricks bundle validate --target dev
@@ -42,14 +51,5 @@ jobs:
         run: |
           databricks bundle deploy --target dev
 
-      - name: Run Training_Job
-        run: |
-          databricks bundle run training_job --target dev
-
-      - name: Run Validation Job
-        run: |
-          databricks bundle run validation_job --target dev
-
-      - name: Run Promotion Job
-        run: |
-          databricks bundle run promotion_job --target dev
+      - name: Run Continuous Training Workflow
+        run: databricks bundle run training_job --target dev

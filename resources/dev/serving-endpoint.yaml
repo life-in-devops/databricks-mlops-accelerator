@@ -11,7 +11,7 @@ resources:
 
           - entity_name: adb_mlops_dev.mlops.iris_classifier
 
-            entity_version: "9"
+            entity_version: ${var.model_version}
 
             workload_size: Small
 
