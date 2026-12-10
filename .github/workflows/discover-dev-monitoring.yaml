@@ -2,6 +2,11 @@ name: Discover Dev Monitoring Configuration
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/monitoring-as-code
+    paths:
+      - .github/workflows/discover-dev-monitoring.yaml
 
 permissions:
   contents: read
