@@ -38,10 +38,10 @@ jobs:
           echo "Verifying bundle configuration:"
           test -f databricks.yml
       
-      - name: Resolve current Dev serving version
+      - name: Resolve current Dev serving configuration
         run: |
-          databricks serving-endpoints get iris-serving-endpoint-dev --output json > /tmp/dev-endpoint.json
-          python -c 'import json; e=json.load(open("/tmp/dev-endpoint.json")); s=e["config"]["served_entities"]; assert len(s)==1 and s[0]["entity_name"]=="adb_mlops_dev.mlops.iris_classifier"; v=str(s[0]["entity_version"]); assert v.isdigit(); print("BUNDLE_VAR_model_version="+v)' >> "$GITHUB_ENV"
+          databricks serving-endpoints get iris-serving-endpoint-dev --output json > "$RUNNER_TEMP/dev-endpoint.json"
+          python scripts/resolve_dev_serving.py "$RUNNER_TEMP/dev-endpoint.json"
 
       - name: Validate Bundle
         run: |

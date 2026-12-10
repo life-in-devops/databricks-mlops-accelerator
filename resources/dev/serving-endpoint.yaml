@@ -5,6 +5,8 @@ resources:
 
       name: iris-serving-endpoint-dev
 
+      ai_gateway: ${var.ai_gateway}
+
       config:
 
         served_entities:
