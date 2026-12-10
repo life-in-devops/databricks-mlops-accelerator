@@ -13,6 +13,10 @@ variables:
     description: Existing Dev AI Gateway configuration (preserved during deployment)
     type: complex
 
+  training_schedule_status:
+    description: Desired daily training schedule status
+    default: UNPAUSED
+
 targets:
   dev:
     default: true

@@ -11,3 +11,7 @@ CI uses a placeholder version for validation only, not deployment. Monitoring re
 ## AI Gateway preservation
 
 Dev CI and deployment read the live endpoint and supply its current model version and AI Gateway configuration through target-specific bundle variable overrides. The endpoint remains bundle-managed. Missing gateway configuration blocks deployment rather than disabling logging. This preserves existing settings rather than inventing telemetry table names; live API compatibility and telemetry continuity must be checked after deployment. CI now requires read access to the existing Dev endpoint.
+
+## Daily schedule activation
+
+The desired bundle schedule is UNPAUSED at 02:00 Asia/Kolkata. Deployment pauses the existing job, drains active runs, resolves live serving settings, deploys with a PAUSED override, runs CT, then enables the schedule only on success. A failed deployment leaves the schedule paused; rerun the deployment after resolving the issue. Do not manually launch legacy or training jobs during deployment. This is operational coordination, not an atomic distributed lock; an in-flight trigger or manual launch can still race. The final schedule update uses the Jobs API to avoid a second bundle deployment resetting serving settings. The existing endpoint and job are prerequisites. Verify CLI syntax and live behavior before relying on unattended runs.
