@@ -1,0 +1,55 @@
+name: Discover Dev Monitoring Configuration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - name: Install Databricks CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+          databricks version
+      - name: Discover existing monitoring resources
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          if os.environ["DATABRICKS_HOST"].rstrip("/") != "https://adb-7405607981141929.9.azuredatabricks.net":
+              raise SystemExit("Refusing to inspect non-Dev workspace")
+          def read(*args):
+              return json.loads(subprocess.check_output(["databricks", *args, "--output", "json"], text=True))
+          def select(obj, keys):
+              return {k: obj[k] for k in keys if k in obj}
+          endpoint = read("serving-endpoints", "get", "iris-serving-endpoint-dev")
+          gateway = endpoint["ai_gateway"]
+          monitor = read("quality-monitors", "get", "adb_mlops_dev.monitoring.silver_inference_predictions")
+          listing = read("alerts-v2", "list-alerts")
+          alerts = listing if isinstance(listing, list) else listing.get("alerts", [])
+          matches = [a for a in alerts if a.get("display_name") == "iris-dev-inference-failure-alert"]
+          if len(matches) != 1:
+              raise SystemExit("Expected exactly one matching V2 alert; inspect alert API generation and permissions")
+          alert = read("alerts-v2", "get-alert", matches[0]["id"])
+          # Public repository: never publish recipient addresses, user paths,
+          # SQL text, credentials, or raw API responses.
+          evaluation = alert.get("evaluation", {})
+          notification = evaluation.get("notification", {})
+          result = {
+              "gateway": {"inference_table_config": select(gateway.get("inference_table_config", {}), ["enabled", "catalog_name", "schema_name", "table_name_prefix"]), "configured_options": sorted(gateway)},
+              "monitor": select(monitor, ["table_name", "output_schema_name", "inference_log", "schedule", "skip_builtin_dashboard", "baseline_table_name", "status"]),
+              "monitor_has_dashboard": bool(monitor.get("dashboard_id")),
+              "monitor_has_assets_dir": bool(monitor.get("assets_dir")),
+              "alert": select(alert, ["id", "display_name", "warehouse_id", "schedule"]),
+              "alert_evaluation": select(evaluation, ["comparison_operator", "source", "threshold", "empty_result_state"]),
+              "alert_subscription_count": len(notification.get("subscriptions", [])),
+          }
+          print(json.dumps(result, indent=2))
+          PY
