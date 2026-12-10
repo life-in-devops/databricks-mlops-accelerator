@@ -9,6 +9,10 @@ variables:
   model_version:
     description: Currently deployed Dev model version
 
+  ai_gateway:
+    description: Existing Dev AI Gateway configuration (preserved during deployment)
+    type: complex
+
 targets:
   dev:
     default: true

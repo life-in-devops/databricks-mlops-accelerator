@@ -48,10 +48,17 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q src scripts
 
+      - name: Resolve current Dev serving configuration
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: |
+          databricks serving-endpoints get iris-serving-endpoint-dev --output json > "$RUNNER_TEMP/dev-endpoint.json"
+          python scripts/resolve_dev_serving.py "$RUNNER_TEMP/dev-endpoint.json"
+
       - name: Validate Bundle
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-          BUNDLE_VAR_model_version: "1"
         run: |
           databricks bundle validate
