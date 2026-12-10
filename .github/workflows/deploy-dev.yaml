@@ -38,6 +38,9 @@ jobs:
           echo "Verifying bundle configuration:"
           test -f databricks.yml
       
+      - name: Pause scheduled training and drain active runs
+        run: python scripts/dev_schedule.py pause
+
       - name: Resolve current Dev serving configuration
         run: |
           databricks serving-endpoints get iris-serving-endpoint-dev --output json > "$RUNNER_TEMP/dev-endpoint.json"
@@ -49,7 +52,10 @@ jobs:
 
       - name: Deploy Bundle
         run: |
-          databricks bundle deploy --target dev
+          databricks bundle deploy --target dev --var training_schedule_status=PAUSED
 
       - name: Run Continuous Training Workflow
-        run: databricks bundle run training_job --target dev
+        run: databricks bundle run training_job --target dev --var training_schedule_status=PAUSED
+
+      - name: Enable bundle-defined daily schedule
+        run: python scripts/dev_schedule.py enable
