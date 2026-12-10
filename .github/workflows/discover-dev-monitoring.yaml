@@ -37,12 +37,24 @@ jobs:
           endpoint = read("serving-endpoints", "get", "iris-serving-endpoint-dev")
           gateway = endpoint["ai_gateway"]
           monitor = read("quality-monitors", "get", "adb_mlops_dev.monitoring.silver_inference_predictions")
-          listing = read("alerts-v2", "list-alerts")
-          alerts = listing if isinstance(listing, list) else listing.get("alerts", [])
-          matches = [a for a in alerts if a.get("display_name") == "iris-dev-inference-failure-alert"]
-          if len(matches) != 1:
-              raise SystemExit("Expected exactly one matching V2 alert; inspect alert API generation and permissions")
-          alert = read("alerts-v2", "get-alert", matches[0]["id"])
+          alert = {}
+          api = "unresolved"
+          diagnostics = {}
+          for group, list_cmd, get_cmd in [
+              ("alerts-v2", "list-alerts", "get-alert"),
+              ("alerts", "list", "get"),
+          ]:
+              try:
+                  listing = read(group, list_cmd)
+                  alerts = listing if isinstance(listing, list) else listing.get("alerts", listing.get("results", []))
+                  matches = [a for a in alerts if (a.get("display_name") or a.get("name")) == "iris-dev-inference-failure-alert"]
+                  diagnostics[group] = {"count": len(alerts), "matches": len(matches), "response_keys": sorted(listing) if isinstance(listing, dict) else [], "item_keys": sorted(alerts[0]) if alerts else []}
+                  if len(matches) == 1:
+                      alert = read(group, get_cmd, matches[0]["id"])
+                      api = group
+                      break
+              except (subprocess.CalledProcessError, KeyError, ValueError):
+                  diagnostics[group] = {"read_failed": True}
           # Public repository: never publish recipient addresses, user paths,
           # SQL text, credentials, or raw API responses.
           evaluation = alert.get("evaluation", {})
@@ -52,9 +64,13 @@ jobs:
               "monitor": select(monitor, ["table_name", "output_schema_name", "inference_log", "schedule", "skip_builtin_dashboard", "baseline_table_name", "status"]),
               "monitor_has_dashboard": bool(monitor.get("dashboard_id")),
               "monitor_has_assets_dir": bool(monitor.get("assets_dir")),
-              "alert": select(alert, ["id", "display_name", "warehouse_id", "schedule"]),
+              "alert_api": api,
+              "alert_discovery": diagnostics,
+              "alert": select(alert, ["id", "display_name", "name", "warehouse_id", "schedule"]),
               "alert_evaluation": select(evaluation, ["comparison_operator", "source", "threshold", "empty_result_state"]),
               "alert_subscription_count": len(notification.get("subscriptions", [])),
           }
           print(json.dumps(result, indent=2))
+          if not alert:
+              raise SystemExit("Alert unresolved; monitor and gateway summary retained above")
           PY
