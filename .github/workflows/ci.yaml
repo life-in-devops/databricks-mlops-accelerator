@@ -45,9 +45,13 @@ jobs:
           echo "Verifying bundle configuration:"
           test -f databricks.yml
 
+      - name: Compile Python sources
+        run: python -m compileall -q src scripts
+
       - name: Validate Bundle
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          BUNDLE_VAR_model_version: "1"
         run: |
           databricks bundle validate
