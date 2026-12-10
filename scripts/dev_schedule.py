@@ -28,8 +28,8 @@ def set_status(jid, status):
     if schedule["quartz_cron_expression"] != "0 0 2 * * ?" or schedule["timezone_id"] != "Asia/Kolkata":
         raise RuntimeError("Unexpected training schedule; refusing to modify")
     schedule = dict(schedule, pause_status=status)
-    subprocess.run(["databricks", "jobs", "update", jid, "--json",
-                    json.dumps({"new_settings": {"schedule": schedule}})], check=True)
+    subprocess.run(["databricks", "jobs", "update", "--json",
+                    json.dumps({"job_id": int(jid), "new_settings": {"schedule": schedule}})], check=True)
     if cli("jobs", "get", jid)["settings"]["schedule"]["pause_status"] != status:
         raise RuntimeError("Schedule update not confirmed")
 
